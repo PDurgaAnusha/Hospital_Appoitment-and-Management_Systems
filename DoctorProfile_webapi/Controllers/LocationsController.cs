@@ -2,12 +2,14 @@
 using HospitalAppointment.Models;
 using HospitalAppointment.Service;
 using HospitalAppointment.Aspects;
+using Microsoft.AspNetCore.Cors;
 
 namespace HospitalAppointment.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [ExceptionHandler] // Custom global exception handler
+    [EnableCors("MycorsPolicy")]
+    [ExceptionHandler]
     public class LocationsController : ControllerBase
     {
         private readonly ILocationService _locationService;
@@ -29,6 +31,14 @@ namespace HospitalAppointment.Controllers
         {
             var location = _locationService.GetLocationById(id);
             return Ok(location);
+        }
+
+        // ✅ ADD THIS METHOD
+        [HttpGet("doctor/{doctorId}")]
+        public IActionResult GetLocationsByDoctor(int doctorId)
+        {
+            var locations = _locationService.GetLocationsByDoctorId(doctorId);
+            return Ok(locations);
         }
 
         [HttpGet("city/{city}")]
@@ -66,6 +76,14 @@ namespace HospitalAppointment.Controllers
         {
             _locationService.DeleteLocation(id);
             return Ok("Location deleted successfully.");
+        }
+
+        // ✅ ADD THIS METHOD
+        [HttpDelete("doctor/{doctorId}")]
+        public IActionResult DeleteLocationsByDoctor(int doctorId)
+        {
+            _locationService.DeleteLocationsByDoctorId(doctorId);
+            return Ok("Locations deleted successfully.");
         }
     }
 }

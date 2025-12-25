@@ -24,53 +24,111 @@ namespace HospitalAppointment.Repository
             return _context.Appointment.FirstOrDefault(a => a.AppointmentId == appointmentId);
         }
 
-        public IEnumerable<Appointment> GetAppointmentsByDoctorId(int doctorId)
+        public IEnumerable<object> GetAppointmentsByDoctorId(int doctorId)
         {
-            return _context.Appointment.Where(a => a.DoctorId == doctorId).ToList();
+            var result = (from a in _context.Appointment
+                          join p in _context.Patient on a.PatientId equals p.PatientId
+                          join d in _context.Doctors on a.DoctorId equals d.DoctorId
+                          where a.DoctorId == doctorId
+                          select new
+                          {
+                              PatientId = p.PatientId,
+                              DoctorId = d.DoctorId,
+                              PatientName = p.Name,
+                              DoctorName = d.Name,
+                              AppointmentId = a.AppointmentId,
+                              AppointmentDate = a.AppointmentDate,
+                              AppointmentTime = a.AppointmentTime,
+                              Status = a.Status.ToString(),
+                              Concern = a.Concern
+                          }).ToList();
+
+            return result;
         }
 
-        public IEnumerable<Appointment> GetAppointmentsByPatientId(int patientId)
+        public IEnumerable<object> GetAppointmentsByPatientId(int patientId)
         {
-            return _context.Appointment.Where(a => a.PatientId == patientId).ToList();
+            var result = (from a in _context.Appointment
+                          join p in _context.Patient on a.PatientId equals p.PatientId
+                          join d in _context.Doctors on a.DoctorId equals d.DoctorId
+                          where a.PatientId == patientId
+                          select new
+                          {
+                              PatientName = p.Name,
+                              PatientId = p.PatientId,
+                              DoctorId = d.DoctorId,
+                              DoctorName = d.Name,
+                              AppointmentId = a.AppointmentId,
+                              AppointmentDate = a.AppointmentDate,
+                              AppointmentTime = a.AppointmentTime,
+                              Status = a.Status.ToString(),
+                              Concern = a.Concern
+                          }).ToList();
+
+            return result;
         }
+
 
         public Appointment BookAppointment(Appointment appointment)
         {
-            // Find the availability slot for the appointment
             var availability = _context.Availability.FirstOrDefault(a => a.AvailabilityId == appointment.AvailabilityId);
 
-            // Check if the slot exists and is available
             if (availability == null || availability.Status == Availability.AvailabilityStatus.Unavailable)
             {
 
                 throw new SlotUnavailableException();
             }
 
-            // Change the availability status to Unavailable
             availability.Status = Availability.AvailabilityStatus.Unavailable;
             _context.Availability.Update(availability);
 
-            // Add the new appointment
             _context.Appointment.Add(appointment);
 
-            // Save both changes (availability update and new appointment) in a single transaction
             _context.SaveChanges();
             return appointment;
         }
 
-        Appointment IAppointmentRepository.ChangeStatusToCompleted(int appointmentId)
+        public Appointment ChangeStatusToCompleted(int appointmentId)
         {
-            throw new NotImplementedException();
+            var appointment = GetAppointmentById(appointmentId);
+            if (appointment != null && appointment.Status == Appointment.AppointmentStatus.Booked)
+            {
+                appointment.Status = Appointment.AppointmentStatus.Completed;
+                _context.SaveChanges();
+            }
+            return appointment;
         }
 
-        Appointment IAppointmentRepository.CancelledByDoctor(int appointmentId)
+        public Appointment CancelledByDoctor(int appointmentId)
         {
-            throw new NotImplementedException();
+            var appointment = GetAppointmentById(appointmentId);
+            if (appointment != null && appointment.Status == Appointment.AppointmentStatus.Booked)
+            {
+                appointment.Status = Appointment.AppointmentStatus.CancelledByDoctor;
+                _context.SaveChanges();
+            }
+            return appointment;
         }
 
-        Appointment IAppointmentRepository.CancelledByPatient(int appointmentId)
+        public Appointment CancelledByPatient(int appointmentId)
         {
-            throw new NotImplementedException();
+            var appointment = GetAppointmentById(appointmentId);
+            if (appointment != null && appointment.Status == Appointment.AppointmentStatus.Booked)
+            {
+                appointment.Status = Appointment.AppointmentStatus.CancelledByPatient;
+                _context.SaveChanges();
+            }
+
+            var availability = _context.Availability.FirstOrDefault(a => a.AvailabilityId == appointment.AvailabilityId);
+
+            //status change
+            if (availability != null)
+            {
+                availability.Status = Availability.AvailabilityStatus.Available;
+                _context.Availability.Update(availability);
+            }
+
+            return appointment;
         }
     }
 }

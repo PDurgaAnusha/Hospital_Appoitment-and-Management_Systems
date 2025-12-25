@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace HospitalAppointment.Migrations
 {
     [DbContext(typeof(Appointment_BookingContext))]
-    [Migration("20251016125605_m")]
-    partial class m
+    [Migration("20251106145315_shiva")]
+    partial class shiva
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -74,6 +74,8 @@ namespace HospitalAppointment.Migrations
                         .HasColumnName("user_id");
 
                     b.HasKey("DoctorId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Doctors");
                 });
@@ -137,17 +139,13 @@ namespace HospitalAppointment.Migrations
                     b.Property<int>("LocationId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("StartTime")
-                        .HasColumnType("datetime2");
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
                     b.HasKey("AvailabilityId");
-
-                    b.HasIndex("DoctorId");
-
-                    b.HasIndex("LocationId");
 
                     b.ToTable("Availability");
                 });
@@ -175,6 +173,38 @@ namespace HospitalAppointment.Migrations
                     b.HasKey("FaqId");
 
                     b.ToTable("FAQs");
+                });
+
+            modelBuilder.Entity("HospitalAppointment.Models.MedicalHist", b =>
+                {
+                    b.Property<int>("HistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("HistoryId"));
+
+                    b.Property<DateTime>("DateOfVisit")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Diagnosis")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Treatment")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("HistoryId");
+
+                    b.ToTable("MedicalHist");
                 });
 
             modelBuilder.Entity("HospitalAppointment.Models.Notification", b =>
@@ -214,23 +244,34 @@ namespace HospitalAppointment.Migrations
 
                     b.Property<string>("Address")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("Dob")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Gender")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("PatientId");
 
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Patients");
+                    b.ToTable("Patient");
                 });
 
             modelBuilder.Entity("HospitalAppointment.Models.Rating", b =>
@@ -260,8 +301,6 @@ namespace HospitalAppointment.Migrations
                     b.HasKey("RatingId");
 
                     b.HasIndex("DoctorId");
-
-                    b.HasIndex("PatientId");
 
                     b.ToTable("Rating");
                 });
@@ -330,26 +369,7 @@ namespace HospitalAppointment.Migrations
                     b.ToTable("User");
                 });
 
-            modelBuilder.Entity("HospitalAppointment.Models.Availability", b =>
-                {
-                    b.HasOne("Doctor", "Doctor")
-                        .WithMany()
-                        .HasForeignKey("DoctorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Location", "Location")
-                        .WithMany()
-                        .HasForeignKey("LocationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Doctor");
-
-                    b.Navigation("Location");
-                });
-
-            modelBuilder.Entity("HospitalAppointment.Models.Patient", b =>
+            modelBuilder.Entity("Doctor", b =>
                 {
                     b.HasOne("User", "User")
                         .WithMany()
@@ -363,20 +383,12 @@ namespace HospitalAppointment.Migrations
             modelBuilder.Entity("HospitalAppointment.Models.Rating", b =>
                 {
                     b.HasOne("Doctor", "Doctor")
-                        .WithMany("Rating")
+                        .WithMany()
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("HospitalAppointment.Models.Patient", "Patient")
-                        .WithMany()
-                        .HasForeignKey("PatientId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("Doctor");
-
-                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("Location", b =>
@@ -391,8 +403,6 @@ namespace HospitalAppointment.Migrations
             modelBuilder.Entity("Doctor", b =>
                 {
                     b.Navigation("Locations");
-
-                    b.Navigation("Rating");
                 });
 #pragma warning restore 612, 618
         }

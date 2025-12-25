@@ -1,29 +1,25 @@
 ﻿//using System;
 //using System.Collections.Generic;
 //using System.Linq;
-using HospitalAppointment.Models;
-using HospitalAppointment.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-//using Microsoft.AspNetCore.Identity.Data;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
-//using webapi.Data;
-//using webapi.Model;
-//using webapi.Models;
-//using webapi.Repository;
-//using webapi.Services;
+using HospitalAppointment.Models;
+using HospitalAppointment.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 namespace HospitalAppointment.Controllers
 {
-
     [Route("api/[controller]")]
     [ApiController]
+    [EnableCors("MycorsPolicy")]
     public class UsersController : ControllerBase
     {
         private readonly IUserService _userService;
@@ -43,18 +39,18 @@ namespace HospitalAppointment.Controllers
                 return BadRequest("Role is required.");
             }
 
-           
+
             var roleInput = us.Role.Trim();
 
-          
+
             var allowedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "Doctor", "Patient", "Admin"
-    };
+            {
+                "Doctor", "Patient", "Admin"
+            };
 
             if (allowedRoles.Contains(roleInput))
             {
-             
+
                 us.Role = char.ToUpper(roleInput[0]) + roleInput.Substring(1).ToLower();
 
                 var result = _userService.Register(us);
@@ -70,62 +66,31 @@ namespace HospitalAppointment.Controllers
             }
         }
 
-        
-
-        
-
-        [AllowAnonymous]
+        //[AllowAnonymous]
         [HttpPost("login")]
 
         public IActionResult Login([FromBody] LoginRequest usLog)
 
         {
 
-            var result = _userService.Login(usLog);
-
-            if (result == "Invalid email" || result == "Invalid password" || result == "Invalid role")
-
-                return Unauthorized(result); // returns the specific error
+            var result = _userService.Log(usLog);
 
             return Ok(new { Token = result }); // result is the token
 
         }
 
 
-        [Authorize(Roles = "Admin,Doctor")]
+        //[Authorize(Roles = "Doctor")]
         [HttpGet]
         public IActionResult GetAllUsers()
-        
-            {
-                var users = _userService.GetAllUsers();
-                return Ok(users);
-            }
+
+        {
+            var users = _userService.GetAllUsers();
+            return Ok(users);
+        }
 
 
-        //[HttpPost]
-        //public IActionResult PostUser(User user)
-        //{
-        //    if (user.Role== null)
-        //    {
-        //        return BadRequest("Role is required.");
-        //    }
-
-        //    var role = user.Role;
-
-        //    if (role == "doctor" || role == "patient" || role == "admin")
-        //    {
-
-        //        user.Role = char.ToUpper(role[0]) + role.Substring(1); 
-
-        //        var createdUser = _userService.AddUser(user);
-        //        return StatusCode(201, createdUser);
-        //    }
-        //    else
-        //    {
-        //        return BadRequest("Invalid role. Allowed roles are Doctor, Patient, or Admin.");
-        //    }
-        //}
-        [Authorize(Roles = "Admin")]
+        //[Authorize(Roles = "Patient")]
         [HttpDelete("{id}")]
         public IActionResult DeleteUser(int id)
         {
@@ -137,7 +102,7 @@ namespace HospitalAppointment.Controllers
 
             return NoContent();
         }
-        [Authorize(Roles = "Admin,Patient")]
+        //[Authorize(Roles = "Patient")]
         [HttpPut("{id}")]
         public IActionResult UpdateUser(int id, User updatedUser)
         {
@@ -154,21 +119,22 @@ namespace HospitalAppointment.Controllers
 
             return Ok(result);
         }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] PasswordResetRequest request)
+        {
+            if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.NewPassword))
+            {
+                return BadRequest("Email and new password are required.");
+            }
+
+            var result = await _userService.ResetPasswordAsync(request.Email, request.NewPassword);
+            if (result == "User not found")
+            {
+                return NotFound(result);
+            }
+
+            return Ok(result);
+        }
     }
 }
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-

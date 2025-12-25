@@ -21,6 +21,20 @@ namespace HospitalAppointment.Repository
             return _context.Rating.ToList();
         }
 
+        public double? GetAverageRatingByDoctorId(int doctorId)
+        {
+            var ratings = _context.Rating
+                                  .Where(r => r.DoctorId == doctorId)
+                                  .Select(r => r.Value);
+
+            if (!ratings.Any())
+                return null;
+
+            return Math.Round(ratings.Average(), 1);
+        }
+
+
+
         public Rating GetRatingById(int id)
         {
             return _context.Rating.FirstOrDefault(r => r.RatingId == id);
@@ -54,6 +68,7 @@ namespace HospitalAppointment.Repository
             _context.SaveChanges();
             return true;
         }
+
 
         public bool DeleteRating(int id)
         {

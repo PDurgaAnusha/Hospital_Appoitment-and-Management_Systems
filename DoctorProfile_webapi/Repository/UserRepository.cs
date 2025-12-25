@@ -1,85 +1,83 @@
-﻿using HospitalAppointment.Repository;
-using System;
-//using webapi.Data;
-
-//using webapi.Models;
-//using webapi.Services;
-using static webapi.NewFolder2.Exceptions;
-//using static webapi.Repository.UserRepository;
+﻿using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using HospitalAppointment.Models;
+using Microsoft.IdentityModel.Tokens;
+using static HospitalAppointment.Exceptions.Exceptions;
 
 namespace HospitalAppointment.Repository
 {
     public class UserRepository : IUser
-
     {
         private readonly Appointment_BookingContext _context;
-
 
         public UserRepository(Appointment_BookingContext context)
         {
             _context = context;
-
         }
+
         public bool Exists(string email)
         {
-            return _context.User.Any(u => u.Email == email );
+            return _context.User.Any(u => u.Email == email);
         }
 
-        public void Register(User us1)
+        // ✅ Register user and return the created user with UserId
+        public User Register(User user)
         {
-            _context.User.Add(us1);
+            _context.User.Add(user);
+            _context.SaveChanges(); // EF will populate user.UserId
+            return user;
+        }
+
+        // ✅ Add Patient with UserId as PatientId
+        public void AddPatient(Patient patient)
+        {
+            _context.Patient.Add(patient);
             _context.SaveChanges();
         }
 
-        public User GetByCredentials(string email, string password, string role)
+        // ✅ Add Doctor with UserId as DoctorId
+        public void AddDoctor(Doctor doctor)
         {
-            var user = _context.User.FirstOrDefault(u =>
-                u.Email == email && u.Role == role);
+            _context.Doctors.Add(doctor);
+            _context.SaveChanges();
+        }
 
-            if (user == null)
-                return null;
-
-            return user;
+        public User GetByCredentials(string email, string password)
+        {
+            return _context.User.FirstOrDefault(u =>
+                u.Email == email && u.Password == password);
         }
 
         public List<User> GetAllUsers()
         {
-
             return _context.User.ToList();
         }
-        //public int AddUser(User user)
-        //{
-        //    _context.User.Add(user);
-        //    return _context.SaveChanges();
 
-        //}
         public User GetUserById(int id)
         {
-            return _context.User.FirstOrDefault(s => s.UserId == id);
+            return _context.User.FirstOrDefault(u => u.UserId == id);
         }
+
         public User GetUserByEmail(string email)
         {
-            return _context.User.FirstOrDefault(x => x.Email == email);
+            return _context.User.FirstOrDefault(u => u.Email == email);
         }
 
         public int UpdateUser(int id, User user)
         {
-
             var existingUser = _context.User.Find(id);
             if (existingUser == null)
             {
                 throw new UserNotFoundException($"User with user id {id} does not exist");
             }
 
-
             existingUser.Email = user.Email;
-
             existingUser.Role = user.Role;
+            existingUser.Password = user.Password;
 
             return _context.SaveChanges();
-
         }
-
 
         public int DeleteUser(int id)
         {
@@ -93,17 +91,20 @@ namespace HospitalAppointment.Repository
             return _context.SaveChanges();
         }
 
-        User IUser.GetByCredentials(string email, string password, object role)
+        public async Task<User> GetUserByEmailAsync(string email)
         {
-            throw new NotImplementedException();
+            return await Task.FromResult(_context.User.FirstOrDefault(u => u.Email == email));
         }
 
-        //public List<User> GetAllUsers(string email)
-        //{
-        //    throw new NotImplementedException();
-        //}
+        // ✅ New method: Update password by email
+        public async Task<bool> UpdatePasswordAsync(string email, string newPasswordHash)
+        {
+            var user = _context.User.FirstOrDefault(u => u.Email == email);
+            if (user == null) return false;
+
+            user.Password = newPasswordHash;
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 }
-
-
-

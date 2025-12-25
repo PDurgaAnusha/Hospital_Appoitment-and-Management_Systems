@@ -7,6 +7,7 @@ namespace HospitalAppointment.Repository
     public interface IRatingRepository
     {
         List<Rating> GetAllRatings();
+        double? GetAverageRatingByDoctorId(int doctorId);
         Rating GetRatingById(int id);
         List<Rating> GetHighestRatings(); // returns all ratings ordered by value descending
         int AddRating(Rating rating);

@@ -1,5 +1,5 @@
 ﻿using HospitalAppointment.Models;
-using HospitalAppointment.Repositories;
+using HospitalAppointment.Repository;
 //using System.ComponentModel.DataAnnotations;
 using HospitalAppointment.Exceptions;
 using HospitalAppointment.Services;

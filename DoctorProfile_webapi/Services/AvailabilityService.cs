@@ -1,4 +1,5 @@
 ﻿using HospitalAppointment.Exceptions;
+using HospitalAppointment.Exceptions.HospitalAppointment.Exceptions;
 using HospitalAppointment.Models;
 using HospitalAppointment.Repository;
 using System;
@@ -18,12 +19,19 @@ namespace HospitalAppointment.Services
 
         public List<Availability> GetAll() => _repo.GetAll();
 
+        public IEnumerable<object> GetAvailabilityWithNames()
+        {
+            var enriched = _repo.GetAvailabilityWithNames();
+            if (enriched == null || !enriched.Any())
+                throw new AvailabilityNotFoundException("No availability slots found.");
+            return enriched;
+        }
+
         public Availability GetById(int id)
         {
             var slot = _repo.GetById(id);
             if (slot == null)
                 throw new AvailabilityNotFoundException(id);
-
             return slot;
         }
 
@@ -47,16 +55,18 @@ namespace HospitalAppointment.Services
             if (!locationExists)
                 throw new LocationNotFoundException(availability.LocationId, "Add");
 
-            bool conflict = _repo.SearchByDoctorId(availability.DoctorId)
+            var location = _repo.GetLocationById(availability.LocationId);
+            if (location == null || location.DoctorId != availability.DoctorId)
+                throw new InvalidDoctorLocationLinkException(availability.DoctorId, availability.LocationId);
+
+            bool overlappingSlotExists = _repo.SearchByDoctorId(availability.DoctorId)
                 .Any(slot =>
-                    slot.LocationId == availability.LocationId &&
                     slot.Date.Date == availability.Date.Date &&
                     availability.StartTime < slot.EndTime &&
-                    availability.EndTime > slot.StartTime
-                );
+                    availability.EndTime > slot.StartTime);
 
-            if (conflict)
-                throw new AvailabilityConflictException(availability.Date, availability.StartTime);
+            if (overlappingSlotExists)
+                throw new DoctorDoubleBookedAcrossLocationsException(availability.Date, availability.StartTime, availability.EndTime);
 
             _repo.Add(availability);
         }
@@ -73,10 +83,14 @@ namespace HospitalAppointment.Services
             bool locationExists = _repo.LocationExists(availability.LocationId);
 
             if (!doctorExists)
-                throw new DoctorAvailabilityNotFoundException(availability.DoctorId);
+                throw new DoctorNotFoundException(availability.DoctorId);
 
             if (!locationExists)
                 throw new LocationNotFoundException(availability.LocationId, "Update");
+
+            var location = _repo.GetLocationById(availability.LocationId);
+            if (location == null || location.DoctorId != availability.DoctorId)
+                throw new InvalidDoctorLocationLinkException(availability.DoctorId, availability.LocationId);
 
             _repo.Update(availability);
         }
@@ -111,7 +125,6 @@ namespace HospitalAppointment.Services
             var results = _repo.SearchByLocationAndDoctorId(locationId, doctorId);
             if (results.Count == 0)
                 throw new DoctorLocationAvailabilityNotFoundException(doctorId, locationId);
-
             return results;
         }
 
@@ -128,9 +141,7 @@ namespace HospitalAppointment.Services
             var results = _repo.SearchByDateDoctorLocation(date, doctorId, locationId);
             if (results.Count == 0)
                 throw new DateDoctorLocationAvailabilityNotFoundException(date, doctorId, locationId);
-
             return results;
         }
     }
 }
-

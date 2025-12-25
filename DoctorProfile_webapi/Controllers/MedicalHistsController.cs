@@ -203,7 +203,7 @@ namespace HospitalAppointment.Controllers
 
         private int GetPatientIdByUserId(int userId)
         {
-            var patient = _context.Patients.FirstOrDefault(p => p.UserId == userId);
+            var patient = _context.Patient.FirstOrDefault(p => p.UserId == userId);
             return patient?.PatientId ?? 0;
         }
     }

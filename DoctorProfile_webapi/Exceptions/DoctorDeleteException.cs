@@ -6,5 +6,8 @@ namespace HospitalAppointment.Exceptions
     {
         public DoctorDeletionException(int id)
             : base($"Failed to delete doctor with ID {id}.") { }
+        public DoctorDeletionException(string name)
+    : base($"Failed to delete doctor with name '{name}'.") { }
+
     }
 }

@@ -19,15 +19,20 @@ namespace HospitalAppointment.Service
 
         public IEnumerable<Location> GetDoctorsByCity(string city) => _locationRepository.GetDoctorsByCity(city);
 
+        // ✅ ADD THIS METHOD
+        public IEnumerable<Location> GetLocationsByDoctorId(int doctorId) => _locationRepository.GetLocationsByDoctorId(doctorId);
+
         public void AddLocation(Location location) => _locationRepository.AddLocation(location);
 
         public void UpdateLocation(Location location) => _locationRepository.UpdateLocation(location);
 
         public void DeleteLocation(int id) => _locationRepository.DeleteLocation(id);
 
+        // ✅ ADD THIS METHOD
+        public void DeleteLocationsByDoctorId(int doctorId) => _locationRepository.DeleteLocationsByDoctorId(doctorId);
+
         public bool LocationExists(int id) => _locationRepository.LocationExists(id);
 
-        // ✅ Implementation of DoctorExists
         public bool DoctorExists(int doctorId) => _locationRepository.DoctorExists(doctorId);
     }
 }

@@ -20,10 +20,7 @@ public class User
         "3. have atleast one special character. ")]
 
     public string Password { get; set; }
-
-
     [Required]
-
-
     public string Role { get; set; }
+    //public string Name { get;  set; }
 }

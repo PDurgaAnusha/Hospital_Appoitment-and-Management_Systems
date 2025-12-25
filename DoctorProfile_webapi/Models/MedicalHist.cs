@@ -11,11 +11,11 @@ namespace HospitalAppointment.Models
 
         [ForeignKey("Patient")]
         public int PatientId { get; set; }
-        public Patient Patient { get; set; }
+        //public Patient Patient { get; set; }
 
         [ForeignKey("Doctor")]
         public int DoctorId { get; set; }
-        public Doctor Doctor { get; set; }
+        //public Doctor Doctor { get; set; }
 
         [Required]
         [MaxLength(255)]

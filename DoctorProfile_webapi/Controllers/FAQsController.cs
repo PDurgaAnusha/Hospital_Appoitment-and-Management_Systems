@@ -1,11 +1,13 @@
 ﻿using HospitalAppointment.Models;
 using HospitalAppointment.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Cors;
 //using webapi.IServices;
 
 namespace webapi.Controllers
 {
     [Route("api/[controller]")]
+    [EnableCors("MycorsPolicy")]
     [ApiController]
     public class FAQsController : ControllerBase
     {

@@ -17,6 +17,12 @@ namespace HospitalAppointment.Services
             _ratingRepository = ratingRepository;
         }
 
+
+        public double? GetAverageRatingByDoctorId(int doctorId)
+        {
+            return _ratingRepository.GetAverageRatingByDoctorId(doctorId);
+        }
+
         public List<Rating> GetAllRatings()
         {
             return _ratingRepository.GetAllRatings();

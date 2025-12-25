@@ -1,7 +1,8 @@
 ﻿using HospitalAppointment.Exceptions;
-using Microsoft.Data.SqlClient;
+using HospitalAppointment.Models;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace HospitalAppointment.Repository
 {
@@ -23,6 +24,9 @@ namespace HospitalAppointment.Repository
         public Doctor GetDoctorById(int id) =>
             _context.Doctors.FirstOrDefault(d => d.DoctorId == id);
 
+        public Doctor GetDoctorByUserId(int userId) =>
+            _context.Doctors.FirstOrDefault(d => d.UserId == userId);
+
         public IEnumerable<Doctor> GetAllDoctors() =>
             _context.Doctors.ToList();
 
@@ -38,6 +42,7 @@ namespace HospitalAppointment.Repository
             existingDoctor.ExperienceYears = doctor.ExperienceYears;
             existingDoctor.Qualification = doctor.Qualification;
             existingDoctor.Gender = doctor.Gender;
+            existingDoctor.UserId = doctor.UserId;
 
             _context.SaveChanges();
         }
@@ -62,56 +67,58 @@ namespace HospitalAppointment.Repository
 
             var doctors = _context.Doctors
                 .Include(d => d.Locations)
-                //.Include(d => d.Rating)
                 .Where(d =>
                     d.Specialization.ToLower() == normalizedSpecialty &&
                     d.Locations.Any(l => l.City.ToLower() == normalizedLocation))
                 .Select(d => new
                 {
+                    d.ProfileImage,
+                    d.DoctorId,
                     d.Name,
                     d.Gender,
                     d.Specialization,
                     d.Qualification,
-                    //Rating = _context.Ratings
-                    //    .Where(r => r.DoctorId == d.DoctorId)
-                    //    .Select(r => (double?)r.Value)
-                    //    .DefaultIfEmpty(0)
-                    //    .Average()
+                    d.Phone,
+                    d.Locations
                 })
                 .ToList<object>();
 
             return doctors;
         }
-             public async Task<List<object>> GetDoctorsBySpecialityRatingAsync(string speciality)
+
+        public void UpdateDoctorByName(string name, Doctor doctor)
         {
-            var connection = _context.Database.GetDbConnection();
-            await connection.OpenAsync();
+            var existingDoctor = _context.Doctors.FirstOrDefault(d => d.Name.ToLower() == name.ToLower());
+            if (existingDoctor == null)
+                throw new DoctorNotFoundException(name);
 
-            using var command = connection.CreateCommand();
-            command.CommandText = "GetDoctorsBySpecialityRating";
-            command.CommandType = CommandType.StoredProcedure;
+            existingDoctor.Phone = doctor.Phone;
+            existingDoctor.Specialization = doctor.Specialization;
+            existingDoctor.ExperienceYears = doctor.ExperienceYears;
+            existingDoctor.Qualification = doctor.Qualification;
+            existingDoctor.Gender = doctor.Gender;
 
-            var param = new SqlParameter("@Specialization", speciality);
-            command.Parameters.Add(param);
+            _context.SaveChanges();
+        }
 
-            var result = new List<object>();
+        public void DeleteDoctorByName(string name)
+        {
+            var doctor = _context.Doctors.FirstOrDefault(d => d.Name.Trim().ToLower() == name.Trim().ToLower());
+            if (doctor == null)
+                throw new DoctorNotFoundException(name);
 
-            using var reader = await command.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-            {
-                var doctorName = reader["DoctorName"].ToString();
-                var specialization = reader["Specialization"].ToString();
-                var averageRating = Convert.ToDouble(reader["AverageRating"]);
+            _context.Doctors.Remove(doctor);
+            _context.SaveChanges();
+        }
 
-                result.Add(new
-                {
-                    DoctorName = doctorName,
-                    Specialization = specialization,
-                    AverageRating = averageRating
-                });
-            }
+        public bool UpdateProfileImage(int doctorId, string imagePath)
+        {
+            var doctor = _context.Doctors.Find(doctorId);
+            if (doctor == null) return false;
 
-            return result;
+            doctor.ProfileImage = imagePath;
+            _context.SaveChanges();
+            return true;
         }
     }
-    }
+}

@@ -1,7 +1,7 @@
-﻿//using HospitalAppointment.Data;
-using HospitalAppointment.Models;
+﻿using HospitalAppointment.Models;
+using HospitalAppointment.Repository;
 
-namespace HospitalAppointment.Repositories
+namespace HospitalAppointment.Repository
 {
     public class PatientRepository : IPatientRepository
     {
@@ -14,23 +14,28 @@ namespace HospitalAppointment.Repositories
 
         public List<Patient> GetAllPatients()
         {
-            return _context.Patients.ToList();
+            return _context.Patient.ToList();
         }
 
         public Patient GetPatientById(int patient_id)
         {
-            return _context.Patients.FirstOrDefault(p => p.PatientId == patient_id);
+            return _context.Patient.FirstOrDefault(p => p.PatientId == patient_id);
+        }
+
+        public Patient GetPatientByUserId(int userId)
+        {
+            return _context.Patient.FirstOrDefault(p => p.UserId == userId);
         }
 
         public int AddPatient(Patient patient)
         {
-            _context.Patients.Add(patient);
+            _context.Patient.Add(patient);
             return _context.SaveChanges();
         }
 
         public int UpdatePatient(int id, Patient updatedPatient)
         {
-            var existingPatient = _context.Patients.Find(id);
+            var existingPatient = _context.Patient.Find(id);
             if (existingPatient == null) return 0;
 
             existingPatient.Name = updatedPatient.Name;
@@ -45,17 +50,10 @@ namespace HospitalAppointment.Repositories
 
         public int DeletePatientById(int patient_id)
         {
-            var patient = _context.Patients.Find(patient_id);
+            var patient = _context.Patient.Find(patient_id);
             if (patient == null) return 0;
 
-            _context.Patients.Remove(patient);
-            return _context.SaveChanges();
-        }
-
-        public int DeleteAllPatients()
-        {
-            var allPatients = _context.Patients.ToList();
-            _context.Patients.RemoveRange(allPatients);
+            _context.Patient.Remove(patient);
             return _context.SaveChanges();
         }
     }

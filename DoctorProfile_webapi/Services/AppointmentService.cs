@@ -2,6 +2,7 @@
 using HospitalAppointment.Models;
 using HospitalAppointment.Repository;
 using NuGet.Protocol.Core.Types;
+using static HospitalAppointment.Models.Appointment;
 using static HospitalAppointment.Services.AppointmentService;
 
 namespace HospitalAppointment.Services
@@ -33,7 +34,8 @@ namespace HospitalAppointment.Services
             return appointment;
         }
 
-        public IEnumerable<Appointment> GetAppointmentsByDoctorId(int doctorId)
+
+        public IEnumerable<object> GetAppointmentsByDoctorId(int doctorId)
         {
             var appointments = _repository.GetAppointmentsByDoctorId(doctorId);
             if (appointments == null || !appointments.Any())
@@ -41,7 +43,7 @@ namespace HospitalAppointment.Services
             return appointments;
         }
 
-        public IEnumerable<Appointment> GetAppointmentsByPatientId(int patientId)
+        public IEnumerable<object> GetAppointmentsByPatientId(int patientId)
         {
             var appointments = _repository.GetAppointmentsByPatientId(patientId);
             if (appointments == null || !appointments.Any())
@@ -56,49 +58,48 @@ namespace HospitalAppointment.Services
             return booked;
         }
 
-    
-        
+
 
         public Appointment ChangeStatusToCompleted(int appointmentId)
         {
             var appointment = _repository.ChangeStatusToCompleted(appointmentId);
             if (appointment == null)
                 throw new AppointmentNotFoundException();
-
-            // Notification excluded as per your current scope
-            return appointment;
-        }
-
-
-
-
-
-        public Appointment CancelledByDoctor(int appointmentId)
-        {
-            var appointment = _repository.CancelledByDoctor(appointmentId);
-            if (appointment == null)
-                throw new AppointmentNotFoundException();
             if (appointment.Status != Appointment.AppointmentStatus.Booked)
             {
                 throw new InvalidAppointmentStatusException("Only a 'Booked' appointment can be marked as completed.");
             }
 
-            _notificationService.CreateNotificationOnAppointmentCancelledByDoctor(appointment.AppointmentId);
             return appointment;
+        }
+
+        public Appointment CancelledByDoctor(int appointmentId)
+        {
+            var appointment = _repository.GetAppointmentById(appointmentId);
+            if (appointment == null)
+                throw new AppointmentNotFoundException();
+            if (appointment.Status != AppointmentStatus.Booked)
+                throw new InvalidAppointmentStatusException("The appointment is not booked.");
+            var updated = _repository.CancelledByDoctor(appointmentId);
+            // ✅ Notification
+            _notificationService.CreateNotificationOnAppointmentCancelledByDoctor(appointmentId);
+            return updated;
         }
 
         public Appointment CancelledByPatient(int appointmentId)
         {
-            var appointment = _repository.CancelledByPatient(appointmentId);
+            // ✅ Validate first
+            var appointment = _repository.GetAppointmentById(appointmentId);
             if (appointment == null)
                 throw new AppointmentNotFoundException();
-            if (appointment.Status != Appointment.AppointmentStatus.Booked)
-            {
-                throw new InvalidAppointmentStatusException("Only a 'Booked' appointment can be marked as completed.");
-            }
-
-            _notificationService.CreateNotificationOnAppointmentCancelledByPatient(appointment.AppointmentId);
-            return appointment;
+            if (appointment.Status != AppointmentStatus.Booked)
+                throw new InvalidAppointmentStatusException("The appointment is not booked.");
+            // ✅ Update AFTER validation
+            var updated = _repository.CancelledByPatient(appointmentId);
+            // ✅ Send patient notification
+            _notificationService.CreateNotificationOnAppointmentCancelledByPatient(appointmentId);
+            return updated;
         }
+
     }
 }

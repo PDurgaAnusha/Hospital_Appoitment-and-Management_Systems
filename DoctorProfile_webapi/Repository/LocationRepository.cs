@@ -25,6 +25,10 @@ namespace HospitalAppointment.Repository
                 .ToList();
         }
 
+        // ✅ ADD THIS METHOD
+        public IEnumerable<Location> GetLocationsByDoctorId(int doctorId) =>
+            _context.Location.Where(l => l.DoctorId == doctorId).ToList();
+
         public void AddLocation(Location location)
         {
             _context.Location.Add(location);
@@ -47,10 +51,17 @@ namespace HospitalAppointment.Repository
             }
         }
 
+        // ✅ ADD THIS METHOD
+        public void DeleteLocationsByDoctorId(int doctorId)
+        {
+            var locations = _context.Location.Where(l => l.DoctorId == doctorId).ToList();
+            _context.Location.RemoveRange(locations);
+            _context.SaveChanges();
+        }
+
         public bool LocationExists(int id) =>
             _context.Location.Any(l => l.LocationId == id);
 
-        // ✅ New method to check if a doctor exists
         public bool DoctorExists(int doctorId) =>
             _context.Doctors.Any(d => d.DoctorId == doctorId);
     }

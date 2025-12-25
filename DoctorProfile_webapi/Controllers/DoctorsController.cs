@@ -2,14 +2,17 @@
 using HospitalAppointment.Exceptions;
 using HospitalAppointment.Models;
 using HospitalAppointment.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
-using System.Numerics;
+using System.Security.Claims;
 
 namespace HospitalAppointment.Controllers
 {
     [ApiController]
     [ExceptionHandler]
     [Route("api/[controller]")]
+    [EnableCors("MycorsPolicy")]
     public class DoctorsController : ControllerBase
     {
         private readonly IDoctorService _service;
@@ -20,6 +23,7 @@ namespace HospitalAppointment.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Doctor,Patient")]
         public IActionResult GetAllDoctors()
         {
             var doctors = _service.GetAllDoctors();
@@ -27,6 +31,7 @@ namespace HospitalAppointment.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Roles = "Doctor,Patient")]
         public IActionResult GetDoctor(int id)
         {
             try
@@ -40,14 +45,55 @@ namespace HospitalAppointment.Controllers
             }
         }
 
-        [HttpPost]
-        public IActionResult CreateDoctor([FromBody] Doctor doctor)
+        [HttpGet("by-user/{userId:int}")]
+        [Authorize(Roles = "Doctor,Patient")]
+        public IActionResult GetDoctorByUserId(int userId)
         {
-            if (!ModelState.IsValid)
-                return BadRequest("Invalid doctor data.");
-
             try
             {
+                var doctor = _service.GetDoctorByUserId(userId);
+                return Ok(doctor);
+            }
+            catch (DoctorNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        [HttpGet("current")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult GetCurrentDoctor()
+        {
+            try
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+                {
+                    return BadRequest("Invalid user ID in token");
+                }
+
+                var doctor = _service.GetDoctorByUserId(userId);
+                return Ok(doctor);
+            }
+            catch (DoctorNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult CreateDoctor(Doctor doctor)
+        {
+            try
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+                {
+                    return BadRequest("Invalid user ID in token");
+                }
+
+                doctor.UserId = userId;
                 _service.CreateDoctor(doctor);
                 return StatusCode(201, "Doctor created successfully.");
             }
@@ -62,7 +108,8 @@ namespace HospitalAppointment.Controllers
         }
 
         [HttpPut("{id}")]
-        public IActionResult UpdateDoctor(int id, [FromBody] Doctor doctor)
+        [Authorize(Roles = "Doctor")]
+        public IActionResult UpdateDoctor(int id, Doctor doctor)
         {
             if (id != doctor.DoctorId)
                 return BadRequest("Doctor ID mismatch.");
@@ -86,6 +133,7 @@ namespace HospitalAppointment.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Doctor")]
         public IActionResult DeleteDoctor(int id)
         {
             try
@@ -104,6 +152,7 @@ namespace HospitalAppointment.Controllers
         }
 
         [HttpGet("search/location-specialty")]
+        [Authorize(Roles = "Doctor,Patient")]
         public IActionResult SearchByLocationAndSpecialty(string locationName, string specialty)
         {
             try
@@ -111,17 +160,67 @@ namespace HospitalAppointment.Controllers
                 var result = _service.SearchDoctorsByLocationAndSpecialty(locationName, specialty);
                 return Ok(result);
             }
+            catch (DoctorSearchException ex)
+            {
+                return NotFound(ex.Message);
+            }
             catch
             {
-                return StatusCode(500, new { error = "An unexpected error occurred." });
+                return StatusCode(500, "An unexpected error occurred.");
             }
         }
-        [HttpGet("ratings-by-speciality")]
-        public async Task<IActionResult> GetDoctorsBySpeciality([FromQuery] string speciality)
+
+        [HttpDelete("delete-by-name/{name}")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult DeleteDoctorByName(string name)
         {
-            var result = await _service.GetDoctorsBySpecialityRatingAsync(speciality);
-            return Ok(result);
+            try
+            {
+                _service.DeleteDoctorByName(name);
+                return Ok($"Doctor '{name}' deleted successfully.");
+            }
+            catch (DoctorNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (DoctorDeletionException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
+        [HttpPut("update-by-name/{name}")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult UpdateDoctorByName(string name, Doctor doctor)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest("Invalid doctor data.");
+
+            try
+            {
+                _service.UpdateDoctorByName(name, doctor);
+                return Ok($"Doctor '{name}' updated successfully.");
+            }
+            catch (DoctorNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (DoctorUpdateException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpPost("{id}/upload-image")]
+        [Authorize(Roles = "Doctor")]
+        public IActionResult UploadProfileImage(int id, IFormFile image)
+        {
+            var result = _service.UploadProfileImage(id, image);
+
+            if (result == "Image uploaded successfully")
+                return Ok(new { message = result });
+
+            return BadRequest(new { message = result });
+        }
     }
 }

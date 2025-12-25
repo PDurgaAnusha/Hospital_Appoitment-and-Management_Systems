@@ -9,9 +9,7 @@ namespace HospitalAppointment.Models
         [Key]
         public int PatientId { get; set; }
 
-        [ForeignKey("User")]
-        public int UserId { get; set; }
-        public User User { get; set; }
+        public int UserId { get; set; }  // Foreign key only, no navigation
 
         [Required]
         [MinLength(3)]
@@ -27,7 +25,6 @@ namespace HospitalAppointment.Models
         public PatientGender Gender { get; set; }
 
         public DateTime Dob { get; set; }
-        public string Name { get; set; }
 
         [MaxLength(255)]
         public string Address { get; set; }
@@ -38,6 +35,5 @@ namespace HospitalAppointment.Models
             Female,
             Other
         }
-
     }
 }

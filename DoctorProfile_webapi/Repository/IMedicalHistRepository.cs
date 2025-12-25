@@ -1,6 +1,6 @@
 ﻿using HospitalAppointment.Models;
 
-namespace HospitalAppointment.Repositories
+namespace HospitalAppointment.Repository
 {
     public interface IMedicalHistRepository
     {

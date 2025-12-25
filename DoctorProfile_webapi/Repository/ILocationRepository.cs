@@ -8,12 +8,12 @@ namespace HospitalAppointment.Repository
         IEnumerable<Location> GetAllLocations();
         Location GetLocationById(int id);
         IEnumerable<Location> GetDoctorsByCity(string city);
+        IEnumerable<Location> GetLocationsByDoctorId(int doctorId); // ✅ ADD THIS
         void AddLocation(Location location);
         void UpdateLocation(Location location);
         void DeleteLocation(int id);
+        void DeleteLocationsByDoctorId(int doctorId); // ✅ ADD THIS
         bool LocationExists(int id);
-
-        // ✅ New method
         bool DoctorExists(int doctorId);
     }
 }

@@ -4,7 +4,7 @@ using HospitalAppointment.Models;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace HospitalAppointment.Repositories
+namespace HospitalAppointment.Repository
 {
     public class MedicalHistRepository : IMedicalHistRepository
     {

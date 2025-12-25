@@ -1,5 +1,6 @@
 ﻿using HospitalAppointment.Models;
-using HospitalAppointment.Repositories;
+using HospitalAppointment.Repository;
+using HospitalAppointment.Services;
 
 namespace HospitalAppointment.Services
 {
@@ -22,11 +23,15 @@ namespace HospitalAppointment.Services
             return _repository.GetPatientById(patient_id);
         }
 
+        public Patient GetPatientByUserId(int userId)
+        {
+            return _repository.GetPatientByUserId(userId);
+        }
+
         public int AddPatient(Patient patient)
         {
             if (string.IsNullOrWhiteSpace(patient.Name))
                 throw new ArgumentException("Patient name is required.");
-
             if (string.IsNullOrWhiteSpace(patient.Phone))
                 throw new ArgumentException("Phone number is required.");
 
@@ -49,11 +54,6 @@ namespace HospitalAppointment.Services
                 throw new KeyNotFoundException("Patient not found.");
 
             return _repository.DeletePatientById(patient_id);
-        }
-
-        public int DeleteAllPatients()
-        {
-            return _repository.DeleteAllPatients();
         }
     }
 }

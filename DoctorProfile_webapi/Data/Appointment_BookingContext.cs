@@ -16,18 +16,9 @@ public class Appointment_BookingContext : DbContext
     public DbSet<Appointment> Appointment { get; set; }
     public DbSet<Notification> Notification { get; set; }
     public DbSet<Availability> Availability { get; set; }
-    public DbSet<Patient> Patients { get; set; }
+    public DbSet<Patient> Patient { get; set; }
+    public DbSet<MedicalHist> MedicalHist { get; set; }
 
-    //protected override void OnModelCreating(ModelBuilder modelBuilder)
-    //{
-    //    {
-
-    //        modelBuilder.Entity<Availability>()
-    //        .HasOne(a => a.Location)
-    //        .WithMany(l => l.availability)
-    //        .HasForeignKey(a => a.LocationId)
-    //        .OnDelete(DeleteBehavior.Restrict); 
-    //    }
-    //}
+    
 }
     

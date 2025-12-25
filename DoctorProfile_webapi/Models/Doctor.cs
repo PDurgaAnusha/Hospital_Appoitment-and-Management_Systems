@@ -18,7 +18,7 @@ public class Doctor
 
     [StringLength(10)]
     [Column("phone")]
-    public string Phone { get; set; }
+    public string? Phone { get; set; }
 
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -39,14 +39,14 @@ public class Doctor
     [Column("gender")]
     public DoctorGender Gender { get; set; }
 
-    // Navigation property for related locations
-    public ICollection<Location> Locations { get; set; }
-    //public ICollection<Rating> Rating { get; set; }
+    public ICollection<Location>? Locations { get; set; }
+
+    public string? ProfileImage { get; set; }
+
     public enum DoctorGender
     {
-        Male,
-        Female,
-        Other
+        Male = 0,
+        Female = 1,
+        Other = 2
     }
 }
-

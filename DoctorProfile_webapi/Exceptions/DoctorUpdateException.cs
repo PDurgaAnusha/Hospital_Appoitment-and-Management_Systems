@@ -6,5 +6,8 @@ namespace HospitalAppointment.Exceptions
     {
         public DoctorUpdateException(int id)
             : base($"Failed to update doctor with ID {id}.") { }
+
+        public DoctorUpdateException(string name)
+            : base($"Failed to update doctor with name '{name}'.") { } // ✅ Added overload
     }
 }
